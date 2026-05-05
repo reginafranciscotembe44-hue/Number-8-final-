@@ -19,6 +19,28 @@ import {
 
 type View = 'dashboard' | 'tournaments' | 'create' | 'detail' | 'match' | 'profile' | 'onboarding' | 'privacy' | 'rules';
 
+function Logo8({ size = 24, className = "" }: { size?: number, className?: string }) {
+  return (
+    <div 
+      className={`relative flex items-center justify-center rounded-full bg-slate-900 border border-white/10 shadow-[inner_0_2px_4px_rgba(255,255,255,0.1)] group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)] transition-all duration-500 overflow-hidden ${className}`} 
+      style={{ width: size, height: size }}
+    >
+      {/* Shine effect */}
+      <div className="absolute top-[15%] left-[15%] w-[30%] h-[30%] bg-white/20 blur-[2px] rounded-full rotate-45" />
+      
+      {/* The White Circle with 8 */}
+      <div 
+        className="bg-white rounded-full flex items-center justify-center shadow-lg relative z-10"
+        style={{ width: '55%', height: '55%' }}
+      >
+        <span className="text-black font-black leading-none select-none" style={{ fontSize: size * 0.38, fontFamily: 'system-ui' }}>8</span>
+      </div>
+
+      {/* Blue flame/glow effect on hover handled by shadow classes */}
+    </div>
+  );
+}
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [currentView, setCurrentView] = useState<View>('onboarding');
@@ -117,8 +139,8 @@ export default function App() {
       <nav className="fixed top-0 left-0 right-0 z-50 glass-morphism border-b border-white/5 px-6 py-4">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setCurrentView('dashboard')}>
-            <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.3)] group-hover:scale-110 transition-transform">
-              <Target className="w-6 h-6 text-black" />
+            <div className="w-11 h-11 bg-white/[0.03] rounded-xl flex items-center justify-center border border-white/5 shadow-xl group-hover:scale-110 transition-transform">
+              <Logo8 size={32} />
             </div>
             <div className="flex flex-col">
               <span className="font-black uppercase tracking-tighter text-lg leading-none italic group-hover:neon-emerald transition-all">NUMBER 8</span>
@@ -319,14 +341,17 @@ export default function App() {
       />
 
       <footer className="max-w-6xl mx-auto px-4 py-20 border-t border-white/5 flex flex-col items-center gap-8 mt-24 relative overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-blue-500/30 to-transparent" />
         
-        <div className="flex flex-col items-center gap-4">
-           <div className="flex items-center gap-3 text-emerald-500/50">
-              <Target size={20} />
+        <div className="flex flex-col items-center gap-4 text-center">
+           <div className="flex items-center gap-3 text-slate-500">
+              <Logo8 size={20} />
               <span className="text-[10px] font-black uppercase tracking-[0.6em] italic">NUMBER 8 PRO LEAGUE</span>
            </div>
-           <p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-700">© 2024 • Arena de Elite</p>
+           <div className="space-y-1">
+             <p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-700">© 2024 • Arena de Elite</p>
+             <p className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-500/40">Desenvolvido por Jota Tembe</p>
+           </div>
         </div>
 
         <div className="flex flex-wrap justify-center gap-8 items-center text-[9px] font-black uppercase tracking-[0.4em] text-slate-500">
@@ -777,6 +802,25 @@ function TournamentDetail({ tournament, onBack, onMatchSelect, user, refreshData
   const isParticipant = tournament.participantIds.includes(user.id);
   const hasRequested = tournament.requests.some(r => r.userId === user.id);
 
+  const [lastMatchCount, setLastMatchCount] = useState<number | null>(null);
+  const [showMatchAlert, setShowMatchAlert] = useState(false);
+
+  const myMatches = useMemo(() => {
+    return tournament.matches.filter(m => m.player1Id === user.id || m.player2Id === user.id);
+  }, [tournament.matches, user.id]);
+
+  useEffect(() => {
+    const activeMatchesCount = myMatches.filter(m => m.status !== MatchStatus.FINISHED).length;
+    
+    // Alert if we had a previous count (including 0) and the new count is higher
+    if (lastMatchCount !== null && activeMatchesCount > lastMatchCount) {
+      setShowMatchAlert(true);
+      setTimeout(() => setShowMatchAlert(false), 8000);
+    }
+    
+    setLastMatchCount(activeMatchesCount);
+  }, [myMatches, lastMatchCount]);
+
   const getPlayer = (id: string) => allUsers.find(u => u.id === id);
 
   const activeRound = useMemo(() => {
@@ -918,6 +962,27 @@ function TournamentDetail({ tournament, onBack, onMatchSelect, user, refreshData
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-12">
+      <AnimatePresence>
+        {showMatchAlert && (
+          <motion.div 
+            initial={{ y: -50, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -20, opacity: 0 }}
+            className="fixed top-24 left-1/2 -translate-x-1/2 z-[60] w-full max-w-sm px-4"
+          >
+            <div className="bg-emerald-500 text-black p-4 rounded-2xl shadow-[0_20px_50px_rgba(16,185,129,0.4)] flex items-center gap-4 border border-white/20">
+               <div className="w-12 h-12 bg-black/10 rounded-xl flex items-center justify-center">
+                  <Zap size={24} fill="currentColor" />
+               </div>
+               <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">Novo Alerta de Combate</p>
+                  <p className="font-black italic uppercase text-sm">TUAS MESAS FORAM DEFINIDAS!</p>
+               </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
        <header className="glass-morphism p-10 md:p-14 border-white/5 rounded-[3rem] flex flex-col md:flex-row justify-between gap-10 overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-8 opacity-[0.03] group-hover:opacity-[0.1] transition-opacity pointer-events-none">
              <Trophy size={200} />
